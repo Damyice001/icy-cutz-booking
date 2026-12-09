@@ -175,7 +175,7 @@ app.delete(
 
 // Lets the dashboard show a helpful message if Supabase isn't set up.
 app.get("/api/auth/status", (req, res) => {
-  res.json({ loginEnabled: auth.enabled, storage: db.name });
+  res.json({ loginEnabled: auth.isEnabled(), loginMode: auth.mode(), storage: db.name });
 });
 
 app.post(
@@ -298,5 +298,6 @@ app.use((err, req, res, next) => {
 app.listen(PORT, () => {
   console.log(`icy_cutz running at http://localhost:${PORT}`);
   console.log(`Bookings stored in: ${db.name === "supabase" ? "Supabase" : "data/bookings.json"}`);
-  console.log(`Barber login: ${auth.enabled ? "on" : "off (add Supabase keys to .env)"}`);
+  const loginMode = { supabase: "Supabase", local: "local accounts (data/barbers.json)", none: "no accounts yet (run npm run add-barber)" };
+  console.log(`Barber login: ${loginMode[auth.mode()]}`);
 });

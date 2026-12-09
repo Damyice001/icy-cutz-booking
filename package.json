@@ -6,7 +6,8 @@
   "type": "commonjs",
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
-    "dev": "node --env-file-if-exists=.env --watch server.js"
+    "dev": "node --env-file-if-exists=.env --watch server.js",
+    "add-barber": "node scripts/add-barber.js"
   },
   "engines": {
     "node": ">=20"

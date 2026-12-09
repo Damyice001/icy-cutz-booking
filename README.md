@@ -7,7 +7,7 @@ Customers pick a service and a time slot and book an appointment. Barbers log in
 - **Front end:** plain HTML, CSS and JavaScript in `public/`, styled black and gold to match the logo.
 - **Back end:** Node.js + Express.
 - **Database:** Supabase (Postgres). If the Supabase keys aren't set, bookings fall back to `data/bookings.json` so the app still runs locally.
-- **Barber login:** Supabase Auth (email + password). Only emails listed in `BARBER_EMAILS` can open the dashboard.
+- **Barber login:** works straight away with local accounts (`npm run add-barber`). Once Supabase is set up it switches to Supabase Auth automatically, and only emails in `BARBER_EMAILS` can get in.
 - **No double-booking:** the database itself refuses overlapping appointments and time off (a Postgres exclusion constraint), so two customers can never get the same time, even if they click at the same moment.
 
 ## Features
@@ -57,7 +57,28 @@ npm run dev      # restarts when you edit a file
 - Booking page: http://localhost:3000
 - Barber dashboard: http://localhost:3000/dashboard.html
 
-Without a `.env` file the booking page works with local file storage, and the dashboard shows a "not set up yet" message.
+Without a `.env` file everything runs locally: bookings go to `data/bookings.json` and barber accounts to `data/barbers.json`.
+
+## Barber login
+
+Create a login for each barber. Type the password when asked; it's hidden as you type:
+
+```bash
+npm run add-barber                                 # add a barber, or change their password
+npm run add-barber -- --list                       # list barber emails
+npm run add-barber -- --remove someone@example.com # remove a barber (they're logged out straight away)
+```
+
+Then open http://localhost:3000/dashboard.html (or tap **Barber login** at the top of the booking page).
+
+How it's kept safe:
+- Passwords are stored only as salted scrypt hashes in `data/barbers.json`, which is never committed
+- Logins use signed tokens: 8 hours for the session, renewed automatically for up to 30 days
+- The same "Wrong email or password" message is shown for unknown emails and wrong passwords, and both take the same time to check
+- 10 login attempts per IP every 15 minutes
+- The token-signing secret is created automatically in `data/session-secret`. On a live server, set `SESSION_SECRET` in `.env` instead
+
+When you set up Supabase (below), the app uses Supabase's login instead of these local accounts.
 
 ## Supabase setup (one time, about 10 minutes)
 
@@ -77,7 +98,9 @@ Without a `.env` file the booking page works with local file storage, and the da
 | File | What it does |
 |------|--------------|
 | `server.js` | Express app: serves `public/`, the booking API and the admin API, and validates bookings |
-| `auth.js` | Barber login and refresh through Supabase Auth, plus `requireBarber` middleware for admin routes |
+| `auth.js` | Barber login and refresh (Supabase Auth or local accounts) and `requireBarber` middleware for admin routes |
+| `auth-local.js` | Local barber accounts: password hashing and signed session tokens |
+| `scripts/add-barber.js` | `npm run add-barber`: create, list or remove barber logins |
 | `config.js` | Shop details, services, prices, opening hours, slot length and booking window |
 | `db/index.js` | Chooses Supabase or file storage depending on `.env` |
 | `db/supabase.js` | Reads and writes the `bookings` table in Supabase |
@@ -106,7 +129,7 @@ Without a `.env` file the booking page works with local file storage, and the da
 
 | Method | Path | What it does |
 |--------|------|--------------|
-| `GET` | `/api/auth/status` | Whether login is set up and which storage is in use |
+| `GET` | `/api/auth/status` | Whether login is set up (`loginMode`: `supabase`, `local` or `none`) and which storage is in use |
 | `POST` | `/api/auth/login` | Body `{ email, password }`. Returns `{ accessToken, refreshToken, expiresAt, email }` |
 | `POST` | `/api/auth/refresh` | Body `{ refreshToken }`. Returns a new session |
 

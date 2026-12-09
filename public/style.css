@@ -455,3 +455,15 @@ tr.is-no-show td:last-child { opacity: 1; }
 .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem; align-items: end; }
 .checkbox { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; margin: 0.75rem 0 0; }
 .checkbox input { width: auto; }
+
+/* Barber login button, top-left of the booking page header */
+.barber-link {
+  position: absolute; top: 0.75rem; left: 0.75rem; z-index: 2;
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  padding: 0.4rem 0.75rem; font-size: 0.85rem; text-decoration: none;
+  color: #f3efe6; background: #1f1d1a; border: 1px solid #4a4335; border-radius: 999px;
+}
+.barber-link svg { color: #d4af37; }
+.barber-link:hover { border-color: #d4af37; }
+.theme-toggle { z-index: 2; }
+#setup-msg code { background: var(--card-2); border: 1px solid var(--line); padding: 0.1rem 0.35rem; border-radius: 4px; color: var(--ink); }

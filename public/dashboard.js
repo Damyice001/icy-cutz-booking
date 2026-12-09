@@ -572,8 +572,8 @@ $("this-week").addEventListener("click", () => {
     if (!status.loginEnabled) {
       showLogin();
       $("setup-msg").hidden = false;
-      $("setup-msg").textContent =
-        "Barber login isn't set up yet. Add your Supabase keys to the .env file and restart the server (see README).";
+      $("setup-msg").innerHTML =
+        "No barber accounts yet. On the computer running the server, open a terminal in the project folder and run <code>npm run add-barber</code>, then refresh this page.";
       $("login-form").hidden = true;
       return;
     }

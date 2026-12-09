@@ -1,35 +1,36 @@
-// auth.js – barber login, using Supabase Auth (email + password).
+// auth.js – barber login.
 //
-// How it works:
-// 1. The dashboard sends email + password to POST /api/auth/login.
-// 2. The server asks Supabase to check them and gets back an access token
-//    (valid ~1 hour) and a refresh token (used to get a new access token).
-// 3. The dashboard sends the access token with every admin request
-//    ("Authorization: Bearer <token>"). requireBarber() checks it with
-//    Supabase and makes sure the email is in BARBER_EMAILS.
+// Two ways to run it, picked automatically:
+//   • Supabase Auth, when the Supabase keys are in .env (for the live site)
+//   • Local accounts in data/barbers.json, created with `npm run add-barber`
+//     (works straight away, no sign-up anywhere)
+//
+// Either way the dashboard gets an access token to send with every admin
+// request ("Authorization: Bearer <token>") and a refresh token to get a new
+// one when it expires. requireBarber() checks the token on every request.
 
 const { createClient } = require("@supabase/supabase-js");
+const local = require("./auth-local");
 
 const { SUPABASE_URL, SUPABASE_SECRET_KEY, SUPABASE_PUBLISHABLE_KEY } = process.env;
-const enabled = Boolean(SUPABASE_URL && SUPABASE_SECRET_KEY && SUPABASE_PUBLISHABLE_KEY);
+const useSupabase = Boolean(SUPABASE_URL && SUPABASE_SECRET_KEY && SUPABASE_PUBLISHABLE_KEY);
 
-// Only these emails may use the dashboard, even if someone else manages
-// to create a Supabase account. Comma-separated in .env.
+// Supabase mode: only these emails may use the dashboard, even if someone
+// else manages to create a Supabase account. Comma-separated in .env.
 const barberEmails = (process.env.BARBER_EMAILS || "")
   .split(",")
   .map((e) => e.trim().toLowerCase())
   .filter(Boolean);
 
 const clientOptions = { auth: { persistSession: false, autoRefreshToken: false } };
-const admin = enabled ? createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, clientOptions) : null;
+const admin = useSupabase ? createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, clientOptions) : null;
 
-// A fresh client per login, so one barber's session never leaks into
-// another request.
+// A fresh client per login, so one barber's session never leaks into another request.
 const publicClient = () => createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, clientOptions);
 
-const isBarber = (email) => barberEmails.includes((email || "").toLowerCase());
+const isAllowed = (email) => barberEmails.includes((email || "").toLowerCase());
 
-const sessionResponse = (session) => ({
+const supabaseSession = (session) => ({
   accessToken: session.access_token,
   refreshToken: session.refresh_token,
   expiresAt: session.expires_at, // seconds since 1970
@@ -43,8 +44,14 @@ class AuthError extends Error {
   }
 }
 
-// Very small brute-force guard: 10 login attempts per IP per 15 minutes.
-// (Supabase also rate-limits on its side.)
+// "supabase", "local" (accounts exist) or "none" (nothing set up yet).
+function mode() {
+  if (useSupabase) return "supabase";
+  return local.hasAccounts() ? "local" : "none";
+}
+const isEnabled = () => mode() !== "none";
+
+// Brute-force guard: 10 login attempts per IP per 15 minutes.
 const attempts = new Map();
 function checkRateLimit(ip) {
   const now = Date.now();
@@ -56,8 +63,11 @@ function checkRateLimit(ip) {
 }
 
 function assertEnabled() {
-  if (!enabled) throw new AuthError(503, "Barber login isn't set up yet. Add the Supabase keys to .env.");
-  if (barberEmails.length === 0) throw new AuthError(503, "No barbers configured. Add BARBER_EMAILS to .env.");
+  const m = mode();
+  if (m === "none") throw new AuthError(503, "No barber accounts yet. Run `npm run add-barber` on the server.");
+  if (m === "supabase" && barberEmails.length === 0) {
+    throw new AuthError(503, "No barbers configured. Add BARBER_EMAILS to .env.");
+  }
 }
 
 async function login(email, password, ip) {
@@ -66,19 +76,35 @@ async function login(email, password, ip) {
   if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
     throw new AuthError(400, "Enter your email and password.");
   }
+
+  // Same message for "wrong password", "no such account" and "not a barber",
+  // so the page doesn't reveal which emails exist.
+  const WRONG = "Wrong email or password.";
+
+  if (mode() === "local") {
+    const who = local.checkPassword(email, password);
+    if (!who) throw new AuthError(401, WRONG);
+    return local.issueSession(who);
+  }
+
   const { data, error } = await publicClient().auth.signInWithPassword({ email: email.trim(), password });
-  // Same message for "wrong password" and "not a barber", so the page
-  // doesn't reveal which emails exist.
-  if (error || !isBarber(data.user?.email)) throw new AuthError(401, "Wrong email or password.");
-  return sessionResponse(data.session);
+  if (error || !isAllowed(data.user?.email)) throw new AuthError(401, WRONG);
+  return supabaseSession(data.session);
 }
 
 async function refresh(refreshToken) {
   assertEnabled();
   if (typeof refreshToken !== "string" || !refreshToken) throw new AuthError(400, "Missing refresh token.");
+
+  if (mode() === "local") {
+    const who = local.readToken(refreshToken, "refresh");
+    if (!who) throw new AuthError(401, "Please log in again.");
+    return local.issueSession(who);
+  }
+
   const { data, error } = await publicClient().auth.refreshSession({ refresh_token: refreshToken });
-  if (error || !data.session || !isBarber(data.user?.email)) throw new AuthError(401, "Please log in again.");
-  return sessionResponse(data.session);
+  if (error || !data.session || !isAllowed(data.user?.email)) throw new AuthError(401, "Please log in again.");
+  return supabaseSession(data.session);
 }
 
 // Express middleware for admin routes.
@@ -89,10 +115,16 @@ async function requireBarber(req, res, next) {
     const token = header.startsWith("Bearer ") ? header.slice(7) : null;
     if (!token) throw new AuthError(401, "Please log in.");
 
+    if (mode() === "local") {
+      const who = local.readToken(token, "access");
+      if (!who) throw new AuthError(401, "Your session has expired. Please log in again.");
+      req.barber = { email: who };
+      return next();
+    }
+
     const { data, error } = await admin.auth.getUser(token);
     if (error || !data.user) throw new AuthError(401, "Your session has expired. Please log in again.");
-    if (!isBarber(data.user.email)) throw new AuthError(403, "This account can't use the dashboard.");
-
+    if (!isAllowed(data.user.email)) throw new AuthError(403, "This account can't use the dashboard.");
     req.barber = { id: data.user.id, email: data.user.email };
     next();
   } catch (err) {
@@ -100,4 +132,4 @@ async function requireBarber(req, res, next) {
   }
 }
 
-module.exports = { enabled, login, refresh, requireBarber, AuthError };
+module.exports = { mode, isEnabled, login, refresh, requireBarber, AuthError };
