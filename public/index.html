@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>icy_cutz – Book an Appointment</title>
+  <meta name="description" content="Book your next cut at icy_cutz Studio in under a minute." />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="logo-3d.png" />
+  <script src="theme.js"></script>
+</head>
+<body>
+  <!-- ===== Hero ===== -->
+  <header class="site-header hero">
+    <button type="button" class="theme-toggle" data-theme-toggle>☀ Light</button>
+    <div class="hero-glow" aria-hidden="true"></div>
+    <img src="logo-3d.png" alt="" class="logo hero-logo" width="190" height="190" />
+    <h1 class="hero-title"><span id="shop-name">icy_cutz Studio</span></h1>
+    <p class="hero-tagline" id="shop-tagline"></p>
+    <p class="open-status" id="open-status" hidden><span class="dot"></span><span id="open-status-text"></span></p>
+    <div class="hero-actions">
+      <a href="#book" class="btn-primary btn-inline">Book now</a>
+      <a href="#" class="btn-ghost" id="hero-call" hidden>Call</a>
+      <a href="#" class="btn-ghost" id="hero-instagram" target="_blank" rel="noopener" hidden>Instagram</a>
+    </div>
+  </header>
+
+  <!-- ===== Section nav ===== -->
+  <nav class="section-nav" aria-label="Sections">
+    <a href="#book">Book</a>
+    <a href="#hours">Hours</a>
+    <a href="#gallery" data-section="gallery" hidden>Gallery</a>
+    <a href="#about" data-section="about" hidden>About</a>
+    <a href="#visit" data-section="visit" hidden>Visit</a>
+  </nav>
+
+  <main class="container">
+    <!-- ===== Booking ===== -->
+    <section id="book" class="anchor">
+      <ol class="progress" aria-label="Booking steps">
+        <li id="prog-1" class="active"><span>1</span> Service</li>
+        <li id="prog-2"><span>2</span> Time</li>
+        <li id="prog-3"><span>3</span> Details</li>
+      </ol>
+
+      <form id="booking-form" novalidate>
+        <section class="step reveal">
+          <h2><span class="step-num">1</span> Pick a service</h2>
+          <div id="services" class="services" role="radiogroup" aria-label="Services"></div>
+        </section>
+
+        <section class="step reveal">
+          <h2><span class="step-num">2</span> Pick a day and time</h2>
+          <div id="day-chips" class="day-chips" role="radiogroup" aria-label="Next open days"></div>
+          <details class="other-date">
+            <summary>Pick another date</summary>
+            <input type="date" id="date" name="date" aria-label="Date" />
+          </details>
+          <p class="hint" id="date-hint"></p>
+          <div id="slots" class="slots" role="radiogroup" aria-label="Time slots"></div>
+        </section>
+
+        <section class="step reveal">
+          <h2><span class="step-num">3</span> Your details</h2>
+          <label for="name">Name</label>
+          <input type="text" id="name" name="name" autocomplete="name" required />
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" autocomplete="email" required />
+          <label for="phone">Phone <span class="optional">(optional)</span></label>
+          <input type="tel" id="phone" name="phone" autocomplete="tel" />
+        </section>
+
+        <div id="summary" class="summary" aria-live="polite"></div>
+        <p id="form-error" class="error" role="alert"></p>
+        <button type="submit" id="submit-btn" class="btn-primary">Book appointment</button>
+      </form>
+
+      <section id="confirmation" class="confirmation" hidden aria-live="polite"></section>
+
+      <section class="my-bookings reveal">
+        <h2>Your bookings</h2>
+        <ul id="bookings-list"></ul>
+      </section>
+    </section>
+
+    <!-- ===== Hours ===== -->
+    <section id="hours" class="card anchor reveal">
+      <h2>Opening hours</h2>
+      <table class="hours-table"><tbody id="hours-rows"></tbody></table>
+    </section>
+
+    <!-- ===== Gallery (shown when public/gallery/ has photos) ===== -->
+    <section id="gallery" class="card anchor reveal" hidden>
+      <h2>Fresh from the chair</h2>
+      <div id="gallery-grid" class="gallery-grid"></div>
+    </section>
+
+    <!-- ===== About (shown when about.text is set in config.js) ===== -->
+    <section id="about" class="card anchor reveal about" hidden>
+      <img id="about-photo" class="about-photo" alt="" hidden />
+      <div>
+        <h2 id="about-title">About</h2>
+        <p id="about-text"></p>
+      </div>
+    </section>
+
+    <!-- ===== Visit / contact (shown when any contact detail is set) ===== -->
+    <section id="visit" class="card anchor reveal" hidden>
+      <h2>Visit us</h2>
+      <p id="visit-address" class="visit-address" hidden></p>
+      <div class="contact-buttons" id="contact-buttons"></div>
+      <div class="map-wrap" id="map-wrap" hidden></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p><span id="footer-name">icy_cutz Studio</span> · <a href="dashboard.html">Barber login</a></p>
+  </footer>
+
+  <!-- Floating button on phones when the booking form is off screen -->
+  <a href="#book" class="floating-book" id="floating-book" hidden>Book now</a>
+
+  <!-- Photo viewer -->
+  <dialog id="lightbox" class="lightbox">
+    <button type="button" class="lightbox-close" aria-label="Close">×</button>
+    <img id="lightbox-img" alt="" />
+  </dialog>
+
+  <script src="storage.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

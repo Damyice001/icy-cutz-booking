@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>icy_cutz – Barber Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="logo-3d.png" />
+  <script src="theme.js"></script>
+</head>
+<body>
+  <header class="site-header" style="padding: 0">
+    <div class="dash-bar">
+      <a href="/"><img src="logo-3d.png" alt="icy_cutz Studio – back to booking page" class="logo" width="56" height="56" /></a>
+      <span class="dash-title">BARBER DASHBOARD</span>
+      <span>
+        <button type="button" class="theme-toggle" data-theme-toggle>☀ Light</button>
+        <span id="who" class="small"></span>
+        <button type="button" id="logout-btn" class="btn-secondary" hidden>Log out</button>
+      </span>
+    </div>
+  </header>
+
+  <main class="container dash-container">
+    <!-- ===== Login ===== -->
+    <section id="login-view" class="card login-card" hidden>
+      <h2>Barber login</h2>
+      <p id="setup-msg" class="hint" hidden></p>
+      <form id="login-form" novalidate>
+        <label for="email">Email</label>
+        <input type="email" id="email" autocomplete="username" required />
+        <label for="password">Password</label>
+        <input type="password" id="password" autocomplete="current-password" required />
+        <p id="login-error" class="error" role="alert"></p>
+        <button type="submit" class="btn-primary" id="login-btn">Log in</button>
+      </form>
+    </section>
+
+    <!-- ===== Dashboard ===== -->
+    <section id="dash-view" hidden>
+      <div class="tabs" role="tablist" aria-label="Dashboard views">
+        <button type="button" class="tab" role="tab" data-tab="day" aria-selected="true">Day</button>
+        <button type="button" class="tab" role="tab" data-tab="week" aria-selected="false">Week</button>
+        <button type="button" class="tab" role="tab" data-tab="insights" aria-selected="false">Insights</button>
+        <button type="button" class="tab" role="tab" data-tab="timeoff" aria-selected="false">Time off</button>
+      </div>
+      <p id="dash-error" class="error" role="alert"></p>
+
+      <!-- Day -->
+      <div class="card" data-panel="day">
+        <div class="day-nav">
+          <button type="button" class="btn-secondary" id="prev-day" aria-label="Previous day">‹ Prev</button>
+          <input type="date" id="day" aria-label="Day" />
+          <button type="button" class="btn-secondary" id="next-day" aria-label="Next day">Next ›</button>
+          <button type="button" class="btn-secondary" id="today-btn">Today</button>
+          <button type="button" class="btn-secondary" id="refresh-btn">Refresh</button>
+        </div>
+        <p class="day-label" id="day-label"></p>
+        <p class="small" id="hours-label"></p>
+
+        <div class="stats">
+          <div class="stat"><div class="stat-value" id="stat-count">0</div><div class="stat-label">Appointments</div></div>
+          <div class="stat"><div class="stat-value" id="stat-hours">0h</div><div class="stat-label">Booked time</div></div>
+          <div class="stat"><div class="stat-value" id="stat-revenue">$0</div><div class="stat-label">Expected takings</div></div>
+          <div class="stat"><div class="stat-value" id="stat-next">–</div><div class="stat-label">Next up</div></div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="bookings-table">
+            <thead>
+              <tr><th>Time</th><th>Service</th><th>Customer</th><th>Contact</th><th></th></tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p id="empty" class="empty" hidden>No appointments this day.</p>
+      </div>
+
+      <!-- Week -->
+      <div class="card" data-panel="week" hidden>
+        <div class="day-nav">
+          <button type="button" class="btn-secondary" id="prev-week">‹ Prev week</button>
+          <button type="button" class="btn-secondary" id="this-week">This week</button>
+          <button type="button" class="btn-secondary" id="next-week">Next week ›</button>
+        </div>
+        <p class="day-label" id="week-label"></p>
+        <div class="stats">
+          <div class="stat"><div class="stat-value" id="week-count">0</div><div class="stat-label">Appointments</div></div>
+          <div class="stat"><div class="stat-value" id="week-revenue">$0</div><div class="stat-label">Takings this week</div></div>
+          <div class="stat"><div class="stat-value" id="week-busy">–</div><div class="stat-label">Busiest day</div></div>
+        </div>
+        <div class="week-grid" id="week-grid"></div>
+        <p class="small">Click a day to open it.</p>
+      </div>
+
+      <!-- Insights -->
+      <div data-panel="insights" hidden>
+        <div class="card">
+          <h2>Earnings</h2>
+          <div class="stats">
+            <div class="stat"><div class="stat-value" id="ins-week">$0</div><div class="stat-label">This week</div></div>
+            <div class="stat"><div class="stat-value" id="ins-month">$0</div><div class="stat-label">This month</div></div>
+            <div class="stat"><div class="stat-value" id="ins-last-month">$0</div><div class="stat-label">Last month</div></div>
+            <div class="stat"><div class="stat-value" id="ins-upcoming">$0</div><div class="stat-label">Booked ahead (30 days)</div></div>
+          </div>
+          <div class="stats">
+            <div class="stat"><div class="stat-value" id="ins-count">0</div><div class="stat-label">Appointments (last 90 days)</div></div>
+            <div class="stat"><div class="stat-value" id="ins-avg">$0</div><div class="stat-label">Average per appointment</div></div>
+            <div class="stat"><div class="stat-value" id="ins-noshow">0%</div><div class="stat-label">No-show rate</div></div>
+          </div>
+          <p class="small">Earnings count appointments that have already happened and weren't no-shows.</p>
+        </div>
+        <div class="insight-grid">
+          <div class="card">
+            <h3>Busiest times of day</h3>
+            <div class="bars" id="bars-hours"></div>
+          </div>
+          <div class="card">
+            <h3>Busiest days</h3>
+            <div class="bars" id="bars-days"></div>
+          </div>
+          <div class="card">
+            <h3>Top services</h3>
+            <ul class="rank-list" id="top-services"></ul>
+          </div>
+        </div>
+        <p class="small">Based on the last 90 days and the next 30.</p>
+      </div>
+
+      <!-- Time off -->
+      <div data-panel="timeoff" hidden>
+        <div class="card">
+          <h2>Block off time</h2>
+          <p class="small">Customers won't be able to book these times.</p>
+          <form id="block-form" novalidate>
+            <div class="form-row">
+              <div>
+                <label for="block-date">Date</label>
+                <input type="date" id="block-date" required />
+              </div>
+              <div>
+                <label for="block-from">From</label>
+                <input type="time" id="block-from" step="900" value="12:00" />
+              </div>
+              <div>
+                <label for="block-to">To</label>
+                <input type="time" id="block-to" step="900" value="13:00" />
+              </div>
+            </div>
+            <label class="checkbox"><input type="checkbox" id="block-allday" /> Whole day off</label>
+            <label for="block-reason">Reason <span class="optional">(only you see this)</span></label>
+            <input type="text" id="block-reason" maxlength="100" placeholder="Lunch, holiday, appointment…" />
+            <p id="block-error" class="error" role="alert"></p>
+            <button type="submit" class="btn-primary" id="block-btn">Block this time</button>
+          </form>
+        </div>
+        <div class="card">
+          <h2>Upcoming time off</h2>
+          <ul class="rank-list" id="block-list"></ul>
+          <p id="block-empty" class="empty" hidden>No time off coming up.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="dashboard.js"></script>
+</body>
+</html>
